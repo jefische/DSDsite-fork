@@ -250,13 +250,14 @@ function TestimonialsCarousel({ testimonials }: { testimonials: any[] }) {
 
       <div className={styles.carouselIndicators}>
         {testimonials.map((_, index) => (
-          <button
-            key={index}
-            className={`${styles.carouselIndicator} ${index === currentIndex ? styles.active : ''}`}
-            onClick={() => scrollToIndex(index)}
-            aria-label={`${LABELS.cohorts.testimonials.goToTestimonial} ${index + 1}`}
-            type='button'
-          />
+          index > testimonials.length - 2 ? null :
+            <button
+              key={index}
+              className={`${styles.carouselIndicator} ${index === currentIndex ? styles.active : ''}`}
+              onClick={() => scrollToIndex(index)}
+              aria-label={`${LABELS.cohorts.testimonials.goToTestimonial} ${index + 1}`}
+              type='button'
+            />
         ))}
       </div>
     </div>
