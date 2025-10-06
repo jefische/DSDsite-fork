@@ -91,7 +91,8 @@ function shuffleArray<T>(array: T[]): T[] {
 function TestimonialsCarousel({ testimonials }: { testimonials: any[] }) {
   const carouselRef = useRef<HTMLDivElement>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [maxIndex, setMaxIndex] = useState(0);
+  const [maxIndex, setMaxIndex] = useState(testimonials.length - 1);
+  const isScrollingProgrammatically = useRef<boolean>(false);
 
   useEffect(() => {
     const calculateMaxIndex = () => {
@@ -100,7 +101,7 @@ function TestimonialsCarousel({ testimonials }: { testimonials: any[] }) {
       const containerWidth = carouselRef.current.clientWidth;
       const cardWidth = containerWidth > 768 ? 450 : containerWidth - 64;
       const visibleCards = Math.floor(containerWidth / cardWidth);
-      setMaxIndex(Math.max(0, testimonials.length - visibleCards));
+      // setMaxIndex(Math.max(0, testimonials.length - visibleCards));
     };
 
     calculateMaxIndex();
@@ -121,18 +122,37 @@ function TestimonialsCarousel({ testimonials }: { testimonials: any[] }) {
       const cardWidth =
         carouselRef.current.querySelector(`.${styles.testimonialCard}`)
           ?.clientWidth || 0;
-      const scrollPosition = newIndex * (cardWidth + 32);
-
+      const gap = 32;
+      const containerWidth = carouselRef.current.clientWidth;
+      
+      // Calculate the scroll position that will center the card
+      const cardCenter = newIndex * (cardWidth + gap) + cardWidth / 2;
+      const scrollPosition = cardCenter - containerWidth / 2;
+      
+      isScrollingProgrammatically.current = true;
       carouselRef.current.scrollTo({
         left: scrollPosition,
         behavior: 'smooth',
       });
+
+      console.log('scroll position from scrollToIndex: ' + scrollPosition)
+      console.log('new index from button: ' + newIndex)
+
+      // Clear flag when scrolling actually ends
+      const handleScrollEnd = () => {
+        isScrollingProgrammatically.current = false;
+        console.log('scroll position: ' + scrollPosition)
+        carouselRef.current?.removeEventListener('scrollend', handleScrollEnd);
+      };
+      carouselRef.current.addEventListener('scrollend', handleScrollEnd);
+
     },
     [testimonials.length]
   );
 
   const handleScroll = useCallback(() => {
     if (!carouselRef.current) return;
+    if (isScrollingProgrammatically.current) return; // Skip during programmatic scroll
 
     const scrollPosition = carouselRef.current.scrollLeft;
     const cardWidth =
@@ -140,8 +160,29 @@ function TestimonialsCarousel({ testimonials }: { testimonials: any[] }) {
         ?.clientWidth || 0;
     const gap = 32;
 
+    // console.log('card width: ' + cardWidth)
+
+    const maxScroll = carouselRef.current.scrollWidth - carouselRef.current.clientWidth;
     const newIndex = Math.round(scrollPosition / (cardWidth + gap));
-    setCurrentIndex(newIndex);
+
+    console.log('max scroll: ' + maxScroll)
+    const marginOfError = 2;
+    if (scrollPosition >= maxScroll - marginOfError) {
+      console.log('if block entered...')
+      console.log('current index: ' + currentIndex)
+      console.log('max index: ' + maxIndex)
+      setCurrentIndex(maxIndex);
+    } else {
+      console.log('else setting current index to: ' + newIndex)
+      console.log('else current scroll: ' + scrollPosition)
+      console.log('max scroll - MoE: ' + (maxScroll - marginOfError))
+      setCurrentIndex(newIndex);
+    }
+    // console.log('scroll event listener fired...')
+    // console.log(scrollPosition)
+    // console.log('new index from scroll: ' + newIndex)
+   
+
   }, []);
 
   useEffect(() => {
@@ -155,9 +196,13 @@ function TestimonialsCarousel({ testimonials }: { testimonials: any[] }) {
   const handlePrev = () => scrollToIndex(currentIndex - 1);
   const handleNext = () => scrollToIndex(currentIndex + 1);
 
+  console.log('current index...' + currentIndex);
+  console.log('max index...' + maxIndex);
+  console.log('-------------------------------------------');
+
   return (
     <div className={styles.testimonialsContainer}>
-      <div className={styles.testimonialsCarousel} ref={carouselRef}>
+      <div className={styles.testimonialsCarousel} ref={carouselRef} id="tcar">
         {testimonials.map((testimonial, index) => (
           <div
             key={index}
@@ -250,10 +295,10 @@ function TestimonialsCarousel({ testimonials }: { testimonials: any[] }) {
 
       <div className={styles.carouselIndicators}>
         {testimonials.map((_, index) => (
-          index > testimonials.length - 2 ? null :
+          // index > maxIndex ? null :
             <button
               key={index}
-              className={`${styles.carouselIndicator} ${index === currentIndex ? styles.active : ''}`}
+              className={`${styles.carouselIndicator} ${index === currentIndex || (index === currentIndex) ? styles.active : ''}`}
               onClick={() => scrollToIndex(index)}
               aria-label={`${LABELS.cohorts.testimonials.goToTestimonial} ${index + 1}`}
               type='button'
